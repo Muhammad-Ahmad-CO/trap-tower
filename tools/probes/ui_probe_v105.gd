@@ -4,16 +4,16 @@
 # Instantiates the REAL map scene and game scene and asserts interface
 # behaviour through real code paths (scene _ready, real door/stage taps,
 # button handlers, real hazard deaths, ConfigFile fixtures):
-#   TTDoorMap static table: 44 doors, door_of boundaries, stage lists,
-#   templates (door 3 saw-runs / 4 stages, door 44 final-mega / 1 stage)
-#   map loads with the final levels.json; _total == 215
+#   TTDoorMap static table: 33 doors, door_of boundaries, stage lists,
+#   templates (door 3 saw-runs / 5 stages, door 33 keyloc / 5 stages)
+#   map loads with the final levels.json; _total == 165
 #   CHAPTER-AWARE (Lane P, v1.0.9 condition (a)): the map builds ONE
 #   chapter's door nodes per view — Ch.1 = doors 1..16 (16 nodes),
-#   Ch.2 = doors 17..30 (14), Ch.3 = doors 31..44 (14) + the bonus
+#   Ch.2 = doors 17..30 (14), Ch.3 = doors 31..33 (3) + the bonus
 #   node (Ch.3 only). Every per-view count below asserts the exact
 #   count for its fixture's chapter (default chapter =
 #   chapter_of_door(door_of(highest))); a sum-across-chapters check
-#   (chap4) proves 16+14+14 == 44 in total. _is_map_scene derives
+#   (chap4) proves 16+14+3 == 33 in total. _is_map_scene derives
 #   its expected count from the map's own _chapter.
 #   per-chapter door nodes, labels in order within the chapter;
 #   locked <=> first stage > highest; current <=> door holds
@@ -33,15 +33,15 @@
 #   completing a stage marks it done + advances highest
 #   SKIP after 3 deaths returns to the SAME door's picker, advances
 #   highest without completing; skip on the last level: no crash,
-#   no highest overflow, picker for door 44
+#   no highest overflow, picker for door 33
 #   pause-exit (exit icon) and ESC return to the PLAIN map (picker
 #   closed, return_door cleared to -1)
-#   v1.0.4 save fixtures load correctly (save_version 3): fresh,
-#   mid-progress highest=14, highest=214 incl. L215 completed ->
-#   door 44 done, inconsistent completed-without-highest (lock still
+#   save fixtures load correctly (save_version 5; v4 ignored): fresh,
+#   mid-progress highest=15, highest=164 incl. L165 completed ->
+#   door 33 done, inconsistent completed-without-highest (lock still
 #   derives from highest, never from completed)
 #   settings still work (persist + AudioServer state)
-#   HUD pixel-font level NUMBER at idx 0/12/214
+#   HUD pixel-font level NUMBER at idx 0/12/164
 #   M11 back button (C5a, contract-gated): hud signal back_pressed +
 #   is_back_visible() / back_rect() at (136,16) 48x48; click back
 #   mid-play / while paused -> plain map, return_door -1; click back
@@ -85,7 +85,7 @@ func _defer(name: String, reason: String) -> void:
 	print("V5 DEFERRED: ", name, " | ", reason)
 
 
-func _write_progress(highest: int, completed: Array, save_version: int = 3) -> void:
+func _write_progress(highest: int, completed: Array, save_version: int = 5) -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("progress", "save_version", save_version)
 	cfg.set_value("progress", "highest_unlocked", highest)
@@ -138,7 +138,7 @@ func _door_nodes(map_inst: Node) -> Array:
 	return nodes
 
 
-# BonusDoorNode carries `bonus_door` (== 45), never `door`, so
+# BonusDoorNode carries `bonus_door` (== 34), never `door`, so
 # _door_nodes never counts it; this helper counts it separately.
 func _bonus_nodes(map_inst: Node) -> Array:
 	var scroll: Control = map_inst.get("_scroll")
@@ -200,7 +200,7 @@ func _picker_subtitle(map_inst: Node) -> String:
 
 # Chapter-derived recognition (Lane P C4(iii)): the expected node
 # count comes from the map's OWN _chapter via the TTFeatures
-# chapter table — never a bare 44, never a bare "14 or 16", so a
+# chapter table — never a bare 33, never a bare "14 or 16", so a
 # wrong-chapter build cannot pass recognition. (The game scene has
 # no _total/_chapter props, so it still fails here.)
 func _is_map_scene(node: Node) -> bool:
@@ -208,7 +208,7 @@ func _is_map_scene(node: Node) -> bool:
 		return false
 	if not _has_prop(node, "_total") or not _has_prop(node, "_chapter"):
 		return false
-	if int(node.get("_total")) != 215:
+	if int(node.get("_total")) != 165:
 		return false
 	return _door_nodes(node).size() == _chapter_door_count(node)
 
@@ -411,54 +411,59 @@ func _run() -> void:
 	_levels = loaded["levels"]
 	_total = _levels.size()
 	print("V5 levels=", _total, " warnings=", (loaded.get("warnings", []) as Array).size())
-	_check("load1: shipped file has exactly 215 levels", _total == 215,
+	_check("load1: shipped file has exactly 165 levels", _total == 165,
 		"total=" + str(_total))
-	# Identity-pinned (Lane P C4(i)): exactly the 2 documented L118
+	# Identity-pinned (Lane P C4(i)): exactly the 2 documented L119
 	# rule-7 warnings — size == 2 AND both strings match exactly.
-	# Count-only would pass if the L118 warnings vanished and two
+	# Count-only would pass if the L119 warnings vanished and two
 	# different warnings appeared; this does not.
 	var _warns: Array = loaded.get("warnings", [])
-	_check("load2: load_levels returns exactly the 2 documented L118 rule-7 warnings",
+	_check("load2: load_levels returns exactly the 2 documented L119 rule-7 warnings",
 		_warns.size() == 2
-		and _warns.has("level L118 rule 7: platforms[2] dashed is neither shaft-flanked nor resting")
-		and _warns.has("level L118 rule 7: platforms[3] dashed is neither shaft-flanked nor resting"),
+		and _warns.has("level L119 rule 7: platforms[2] dashed is neither shaft-flanked nor resting")
+		and _warns.has("level L119 rule 7: platforms[3] dashed is neither shaft-flanked nor resting"),
 		"warnings=" + str(_warns))
 
 	# --- TTDoorMap static table -----------------------------------------
-	_check("door0: TTDoorMap.door_count() == 44", TTDoorMap.door_count() == 44,
+	_check("door0: TTDoorMap.door_count() == 33", TTDoorMap.door_count() == 33,
 		"count=" + str(TTDoorMap.door_count()))
 	var door_sum := 0
-	for d in range(1, 45):
+	for d in range(1, 34):
 		door_sum += (TTDoorMap.door_levels(d) as Array).size()
-	_check("door1: 44 doors hold 215 stages in total", door_sum == 215,
+	_check("door1: 33 doors hold 165 stages in total", door_sum == 165,
 		"sum=" + str(door_sum))
-	_check("door2: door_of boundaries (0->1, 10->3, 14->4, 209->43, 214->44)",
+	_check("door2: door_of boundaries (0->1, 10->3, 15->4, 150->31, 164->33)",
 		TTDoorMap.door_of(0) == 1 and TTDoorMap.door_of(10) == 3
-		and TTDoorMap.door_of(14) == 4 and TTDoorMap.door_of(209) == 43
-		and TTDoorMap.door_of(214) == 44,
+		and TTDoorMap.door_of(15) == 4 and TTDoorMap.door_of(150) == 31
+		and TTDoorMap.door_of(164) == 33,
 		"door_of(10)=" + str(TTDoorMap.door_of(10)) + " door_of(14)=" + str(TTDoorMap.door_of(14)))
-	_check("door3: door 3 has 4 stages L011-014, door 44 has 1 stage L215",
-		(TTDoorMap.door_levels(3) as Array) == [10, 11, 12, 13]
-		and (TTDoorMap.door_levels(44) as Array) == [214],
-		"d3=" + str(TTDoorMap.door_levels(3)) + " d44=" + str(TTDoorMap.door_levels(44)))
-	_check("door4: templates distinct per door (1 pitfall, 3 saw-runs, 44 final-mega)",
+	_check("door3: door 3 has 5 stages L011-015, door 33 has 5 stages L161-165",
+		(TTDoorMap.door_levels(3) as Array) == [10, 11, 12, 13, 14]
+		and (TTDoorMap.door_levels(33) as Array) == [160, 161, 162, 163, 164],
+		"d3=" + str(TTDoorMap.door_levels(3)) + " d33=" + str(TTDoorMap.door_levels(33)))
+	_check("door4: templates distinct per door (1 pitfall, 3 saw-runs, 33 keyloc)",
 		TTDoorMap.door_template(1) == "pitfall"
 		and TTDoorMap.door_template(3) == "saw-runs"
 		and TTDoorMap.door_template(14) == "tilting-blocks"
-		and TTDoorMap.door_template(44) == "final-mega",
+		and TTDoorMap.door_template(33) == "keyloc",
 		"d14=" + TTDoorMap.door_template(14))
 
 	# --- save-version tests ---------------------------------------------
 	_write_progress(50, _ids_upto(50), 2)
 	var v2 := TTProgress.load_progress()
-	_check("save1: save_version-2 file ignored under version 3 (fresh progress)",
+	_check("save1: save_version-2 file ignored under version 5 (fresh progress)",
 		int(v2["highest_unlocked"]) == 0 and (v2["completed"] as Array).is_empty(),
 		"highest=" + str(v2["highest_unlocked"]) + " completed=" + str((v2["completed"] as Array).size()))
-	_write_progress(50, _ids_upto(50), 3)
+	_write_progress(50, _ids_upto(50), 4)
 	var v3 := TTProgress.load_progress()
-	_check("save2: save_version-3 fixture honoured (positive control)",
-		int(v3["highest_unlocked"]) == 50 and (v3["completed"] as Array).size() == 50,
+	_check("save2: save_version-4 file ignored under version 5 (fresh progress)",
+		int(v3["highest_unlocked"]) == 0 and (v3["completed"] as Array).is_empty(),
 		"highest=" + str(v3["highest_unlocked"]) + " completed=" + str((v3["completed"] as Array).size()))
+	_write_progress(50, _ids_upto(50), 5)
+	var v4 := TTProgress.load_progress()
+	_check("save3: save_version-5 fixture honoured (positive control)",
+		int(v4["highest_unlocked"]) == 50 and (v4["completed"] as Array).size() == 50,
+		"highest=" + str(v4["highest_unlocked"]) + " completed=" + str((v4["completed"] as Array).size()))
 
 	# --- map, fresh fixture: cold start, Ch.1 = 16 doors ----------------
 	TTState.return_door = -1
@@ -472,7 +477,7 @@ func _run() -> void:
 	await physics_frame
 	await process_frame
 	await process_frame
-	_check("map1: map _total == 215", int(map_inst.get("_total")) == 215,
+	_check("map1: map _total == 165", int(map_inst.get("_total")) == 165,
 		"map_total=" + str(map_inst.get("_total")))
 	var nodes := _door_nodes(map_inst)
 	_check("map2: Ch.1 view (highest 0) has 16 door nodes", nodes.size() == 16,
@@ -626,8 +631,8 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	# --- map, mid-progress fixture (highest=14) ---------------------------
-	_write_progress(14, _ids_upto(14))
+	# --- map, mid-progress fixture (highest=15) ---------------------------
+	_write_progress(15, _ids_upto(15))
 	map_inst = map_scene.instantiate()
 	root.add_child(map_inst)
 	await process_frame
@@ -635,8 +640,8 @@ func _run() -> void:
 	await physics_frame
 	await process_frame
 	await process_frame
-	_check("mid1: mid fixture -> highest 14",
-		int(map_inst.get("_highest")) == 14,
+	_check("mid1: mid fixture -> highest 15",
+		int(map_inst.get("_highest")) == 15,
 		"highest=" + str(map_inst.get("_highest")))
 	nodes = _door_nodes(map_inst)
 	var mid_ok := nodes.size() == 16
@@ -647,28 +652,28 @@ func _run() -> void:
 			mid_ok = false
 		if bool(n.get("locked")) != (d2 > 4):
 			mid_ok = false
-		# Doors 1-3 fully completed (ids up to 14 cover L001-014);
-		# door 4 holds highest (idx 14) so not all its stages done.
+		# Doors 1-3 fully completed (ids up to 15 cover L001-015);
+		# door 4 holds highest (idx 15) so not all its stages done.
 		if bool(n.get("done")) != (d2 <= 3):
 			mid_done_ok = false
 	_check("mid2: mid fixture -> door 4 current, doors 1-4 unlocked, 5+ locked", mid_ok)
 	_check("mid3: mid fixture -> doors 1-3 done, door 4+ not done", mid_done_ok)
-	# Door 3 picker: 4 stages, all done, subtitle SAW-RUNS.
+	# Door 3 picker: 5 stages, all done, subtitle SAW-RUNS.
 	map_inst.call("open_picker", 3)
 	await process_frame
 	_check("mid4: door 3 picker title 'DOOR 3' + subtitle 'SAW-RUNS'",
 		_picker_title(map_inst) == "DOOR 3" and _picker_subtitle(map_inst) == "SAW-RUNS",
 		"title=" + _picker_title(map_inst) + " subtitle=" + _picker_subtitle(map_inst))
 	stages = _stage_buttons(map_inst)
-	_check("mid5: door 3 picker has exactly 4 stage buttons", stages.size() == 4,
+	_check("mid5: door 3 picker has exactly 5 stage buttons", stages.size() == 5,
 		"stages=" + str(stages.size()))
-	var d3_ok := stages.size() == 4
+	var d3_ok := stages.size() == 5
 	for i in range(stages.size()):
 		if int(stages[i].get("level")) != 10 + i:
 			d3_ok = false
 		if bool(stages[i].get("locked")) or not bool(stages[i].get("done")):
 			d3_ok = false
-	_check("mid6: door 3 stages are levels 11-14, all unlocked + done", d3_ok)
+	_check("mid6: door 3 stages are levels 11-15, all unlocked + done", d3_ok)
 	# Door 14 picker (first stage 64) is locked at highest 14.
 	map_inst.call("close_picker")
 	await process_frame
@@ -676,7 +681,7 @@ func _run() -> void:
 	await process_frame
 	_check("mid7: open_picker(14) on locked door is a no-op at highest 14",
 		not _picker_visible(map_inst) and _picker_door(map_inst) == 0)
-	# Door 4 picker: 5 stages, stage idx 14 unlocked, 15-18 locked.
+	# Door 4 picker: 5 stages, stage idx 15 unlocked, 16-19 locked.
 	map_inst.call("open_picker", 4)
 	await process_frame
 	stages = _stage_buttons(map_inst)
@@ -684,11 +689,11 @@ func _run() -> void:
 		"stages=" + str(stages.size()))
 	var d4_ok := stages.size() == 5
 	for i in range(stages.size()):
-		if int(stages[i].get("level")) != 14 + i:
+		if int(stages[i].get("level")) != 15 + i:
 			d4_ok = false
 		if bool(stages[i].get("locked")) != (i > 0):
 			d4_ok = false
-	_check("mid9: door 4 stages are levels 15-19, first unlocked, rest locked", d4_ok)
+	_check("mid9: door 4 stages are levels 16-20, first unlocked, rest locked", d4_ok)
 	# Scroll to max: the last door is reachable/visible.
 	var scroll: ScrollContainer = map_inst.get("_scroll")
 	var content_h: float = float(map_inst.get("_content_h"))
@@ -735,7 +740,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	# --- HUD "LEVEL N" at idx 0 and idx 214 --------------------------------
+	# --- HUD "LEVEL N" at idx 0 and idx 164 --------------------------------
 	TTState.level_index = 0
 	var game0: Node = game_scene.instantiate()
 	root.add_child(game0)
@@ -749,17 +754,17 @@ func _run() -> void:
 	game0.queue_free()
 	await process_frame
 	await process_frame
-	TTState.level_index = 214
-	var game214: Node = game_scene.instantiate()
-	root.add_child(game214)
+	TTState.level_index = 164
+	var game215: Node = game_scene.instantiate()
+	root.add_child(game215)
 	await physics_frame
 	await physics_frame
-	var hud214: Node = game214.get("hud")
-	_check("hud3: HUD shows LEVEL 215 at idx 214",
-		hud214 != null and int(hud214.get("level_number")) == 215,
-		"level_number=" + (str(hud214.get("level_number")) if hud214 != null else "?"))
-	root.remove_child(game214)
-	game214.queue_free()
+	var hud215: Node = game215.get("hud")
+	_check("hud3: HUD shows LEVEL 165 at idx 164",
+		hud215 != null and int(hud215.get("level_number")) == 165,
+		"level_number=" + (str(hud215.get("level_number")) if hud215 != null else "?"))
+	root.remove_child(game215)
+	game215.queue_free()
 	await process_frame
 	await process_frame
 
@@ -810,8 +815,8 @@ func _run() -> void:
 			_picker_title(win_map) == "DOOR 3" and _picker_subtitle(win_map) == "SAW-RUNS",
 			"title=" + _picker_title(win_map) + " subtitle=" + _picker_subtitle(win_map))
 		var win_stages := _stage_buttons(win_map)
-		_check("win7: auto-returned picker shows door 3's 4 stages",
-			win_stages.size() == 4, "stages=" + str(win_stages.size()))
+		_check("win7: auto-returned picker shows door 3's 5 stages",
+			win_stages.size() == 5, "stages=" + str(win_stages.size()))
 	var win_prog := _read_progress_file()
 	_check("win8: win marks id complete + highest==13",
 		(win_prog.get("completed", []) as Array).has(win_id)
@@ -820,12 +825,12 @@ func _run() -> void:
 	var win_map_ok := false
 	if win_map != null:
 		var win_nodes := _door_nodes(win_map)
-		# highest 13 still sits inside door 3 (stages 10-13): door 3
-		# is CURRENT, and NOT done yet — L014 (idx 13) is still open.
+		# highest 13 still sits inside door 3 (stages 10-14): door 3
+		# is CURRENT, and NOT done yet — L014 (idx 13) and L015 (idx 14) are still open.
 		win_map_ok = int(win_map.get("_highest")) == 13 and win_nodes.size() == 16 \
 			and bool(win_nodes[2].get("current")) and not bool(win_nodes[2].get("done")) \
 			and not bool(win_nodes[3].get("current"))
-	_check("win9: new map: highest 13, door 3 current (L014 still open), door 4 not current", win_map_ok)
+	_check("win9: new map: highest 13, door 3 current (L014/L015 still open), door 4 not current", win_map_ok)
 	if is_instance_valid(game_win):
 		root.remove_child(game_win)
 		game_win.queue_free()
@@ -900,8 +905,8 @@ func _run() -> void:
 		await process_frame
 
 		# --- skip on the LAST level: no crash, no overflow -----------------
-		_write_progress(214, _ids_upto(214))
-		TTState.level_index = 214
+		_write_progress(164, _ids_upto(164))
+		TTState.level_index = 164
 		var game_last: Node = game_scene.instantiate()
 		root.add_child(game_last)
 		await physics_frame
@@ -922,7 +927,7 @@ func _run() -> void:
 		var last_after := _read_progress_file()
 		_check("skip9: skip on last level returns to map, no crash, no highest overflow",
 			lk1 and lk2 and lk3 and last_map != null
-			and int(last_after.get("highest_unlocked", -1)) == 214
+			and int(last_after.get("highest_unlocked", -1)) == 164
 			and (last_after.get("completed", []) as Array).size() == (last_before.get("completed", []) as Array).size(),
 			"kills=" + str(lk1) + "/" + str(lk2) + "/" + str(lk3)
 			+ " highest=" + str(last_after.get("highest_unlocked", -1))
@@ -930,8 +935,8 @@ func _run() -> void:
 		if last_map != null:
 			for f in range(5):
 				await process_frame
-			_check("skip10: skip on last level returns to door 44's picker",
-				_picker_visible(last_map) and _picker_door(last_map) == 44,
+			_check("skip10: skip on last level returns to door 33's picker",
+				_picker_visible(last_map) and _picker_door(last_map) == 33,
 				"picker_visible=" + str(_picker_visible(last_map)) + " door=" + str(_picker_door(last_map)))
 		if is_instance_valid(game_last):
 			root.remove_child(game_last)
@@ -1224,8 +1229,8 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 
-	# --- highest=214 fixture: door 44 done, 1 stage -----------------------
-	_write_progress(214, _ids_upto(215))
+	# --- highest=164 fixture: door 33 done, 5 stages ----------------------
+	_write_progress(164, _ids_upto(165))
 	map_inst = map_scene.instantiate()
 	root.add_child(map_inst)
 	await process_frame
@@ -1233,35 +1238,35 @@ func _run() -> void:
 	await physics_frame
 	await process_frame
 	await process_frame
-	_check("end1: highest=214 fixture -> highest 214",
-		int(map_inst.get("_highest")) == 214,
+	_check("end1: highest=164 fixture -> highest 164",
+		int(map_inst.get("_highest")) == 164,
 		"highest=" + str(map_inst.get("_highest")))
 	nodes = _door_nodes(map_inst)
-	var end_ok := nodes.size() == 14
-	var end_done_ok := nodes.size() == 14
+	var end_ok := nodes.size() == 3
+	var end_done_ok := nodes.size() == 3
 	for n in nodes:
 		var d3: int = int(n.get("door"))
 		if bool(n.get("locked")):
 			end_ok = false
-		if bool(n.get("current")) != (d3 == 44):
+		if bool(n.get("current")) != (d3 == 33):
 			end_ok = false
 		if bool(n.get("done")) != true:
 			end_done_ok = false
-	_check("end2: highest=214 -> all 14 Ch.3 doors unlocked, door 44 current", end_ok)
-	_check("end3: highest=214 + all ids completed -> every door done", end_done_ok)
-	map_inst.call("open_picker", 44)
+	_check("end2: highest=164 -> all 3 Ch.3 doors unlocked, door 33 current", end_ok)
+	_check("end3: highest=164 + all ids completed -> every door done", end_done_ok)
+	map_inst.call("open_picker", 33)
 	await process_frame
-	_check("end4: door 44 picker title 'DOOR 44' + subtitle 'FINAL-MEGA'",
-		_picker_title(map_inst) == "DOOR 44" and _picker_subtitle(map_inst) == "FINAL-MEGA",
+	_check("end4: door 33 picker title 'DOOR 33' + subtitle 'KEYLOC'",
+		_picker_title(map_inst) == "DOOR 33" and _picker_subtitle(map_inst) == "KEYLOC",
 		"title=" + _picker_title(map_inst) + " subtitle=" + _picker_subtitle(map_inst))
 	stages = _stage_buttons(map_inst)
-	_check("end5: door 44 picker has exactly 1 stage button", stages.size() == 1,
+	_check("end5: door 33 picker has exactly 5 stage buttons", stages.size() == 5,
 		"stages=" + str(stages.size()))
-	var d44_ok := stages.size() == 1
-	if stages.size() == 1:
-		d44_ok = int(stages[0].get("level")) == 214 and not bool(stages[0].get("locked")) \
-			and bool(stages[0].get("done"))
-	_check("end6: door 44 stage is level 215, unlocked + done", d44_ok)
+	var d44_ok := stages.size() == 5
+	if stages.size() == 5:
+		d44_ok = int(stages[4].get("level")) == 164 and not bool(stages[4].get("locked")) \
+			and bool(stages[4].get("done"))
+	_check("end6: door 33 last stage is level 165, unlocked + done", d44_ok)
 	root.remove_child(map_inst)
 	map_inst.queue_free()
 	await process_frame
@@ -1310,7 +1315,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	# --- chapter views: per-chapter counts + sum == 44 -----------------
+	# --- chapter views: per-chapter counts + sum == 33 -----------------
 	# Fresh fixture (highest 0) opens on Ch.1 by map.gd:893
 	# (_chapter = chapter_of_door(door_of(_highest))). Switch with
 	# _apply_chapter (probe-safe, in-place) and assert each view's
@@ -1349,14 +1354,14 @@ func _run() -> void:
 	var ch3_doors: Array = []
 	for n in ch3_nodes:
 		ch3_doors.append(int(n.get("door")))
-	_check("chap3: Ch.3 view has 14 door nodes, doors 31..44, 1 bonus node",
-		int(cmap.get("_chapter")) == 3 and ch3_nodes.size() == 14
-		and ch3_doors == [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44]
+	_check("chap3: Ch.3 view has 3 door nodes, doors 31..33, 1 bonus node",
+		int(cmap.get("_chapter")) == 3 and ch3_nodes.size() == 3
+		and ch3_doors == [31, 32, 33]
 		and _bonus_nodes(cmap).size() == 1,
 		"chapter=" + str(cmap.get("_chapter")) + " nodes=" + str(ch3_nodes.size())
 		+ " bonus=" + str(_bonus_nodes(cmap).size()))
-	_check("chap4: door nodes summed across Ch.1+Ch.2+Ch.3 == 44",
-		ch1_nodes.size() + ch2_nodes.size() + ch3_nodes.size() == 44,
+	_check("chap4: door nodes summed across Ch.1+Ch.2+Ch.3 == 33",
+		ch1_nodes.size() + ch2_nodes.size() + ch3_nodes.size() == 33,
 		"sum=" + str(ch1_nodes.size() + ch2_nodes.size() + ch3_nodes.size()))
 	var tabs: Array = cmap.get("_chapter_tabs")
 	var tab_ok := tabs.size() == 3

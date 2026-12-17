@@ -11,9 +11,11 @@ extends Node2D
 # collect_rect() against the hero rect. Collecting is optional and
 # can never block the door/exit. No HUD key counter beyond the
 # skull n/5 (the official's counter — one key per chapter slot).
-# Keys live in the level dict (`keys: [{x, y}]`, 15 levels, 5 per
-# chapter) and are spawned by game.gd like stars; persistence is
-# `keys_collected` in TTProgress (ids "L016:0" = level id + key index).
+# Keys live in the level dict (`keys: [{x, y}]`; 21 shipped levels
+# hold one: the 12 chapter-key table spots + L156-L165 door-local
+# keys; MED2 splice 16 Dec 2026, see TTFeatures KEY_LEVEL_IDS) and are
+# spawned by game.gd like stars; persistence is
+# `keys_collected` in TTProgress (ids "L017:0" = level id + key index).
 
 const KEY_R := 14.0
 

@@ -15,15 +15,15 @@ extends Node
 # via the real pause path), death.png (REAL hazard death, captured
 # inside the dead state), skip.png (3 REAL deaths, then Skip visible),
 # level_<ID>.png for each selected level, plus phase-2 pairs
-# (level_<ID>_phase2.png at 2.6s vs the 1.0s shot) for L098, L036,
-# L056 and L031, each gated on a pixel diff > 0 (a 0-diff pair is
+# (level_<ID>_phase2.png at 2.6s vs the 1.0s shot) for L099, L037,
+# L057 and L032, each gated on a pixel diff > 0 (a 0-diff pair is
 # INVALID — it proves no second trap phase, the v2 L001 lesson).
 # v1.0.5 picker captures (NEW): picker_door3.png (door 3, 4 stages),
-# picker_door14.png (door 14, mid-game), picker_door44.png (door 44,
-# single final stage) and picker_return_win.png (the map auto-reopening
+# picker_door14.png (door 14, mid-game), picker_door33.png (door 33,
+# final door, 5 stages) and picker_return_win.png (the map auto-reopening
 # door 3's picker from TTState.return_door — the post-win path, with
 # NO direct open_picker call).
-# Progress fixtures are written to user://progress.cfg (save_version 3)
+# Progress fixtures are written to user://progress.cfg (SAVE_VERSION)
 # before map captures; a FRESH empty progress is restored at the end.
 
 var _out_dir := ""
@@ -116,10 +116,10 @@ func _run() -> void:
 	map_inst.call("close_settings")
 	await _remove(map_inst)
 
-	# v1.0.5 picker captures: door 3 (4 stages), door 14 (mid-game),
-	# door 44 (single final stage) — each via the real open_picker
+	# v1.0.5 picker captures: door 3 (5 stages), door 14 (mid-game),
+	# door 33 (final door) — each via the real open_picker
 	# path on a fixture that unlocks the door.
-	var picker_specs: Array = [[3, 14], [14, 70], [44, 214]]
+	var picker_specs: Array = [[3, 14], [14, 70], [33, 164]]
 	for spec in picker_specs:
 		var door: int = spec[0]
 		var hi: int = spec[1]
@@ -199,22 +199,22 @@ func _run() -> void:
 	# runtime timing code; one per timed archetype). First capture
 	# 1.0s; second capture at the per-pair time below. A 0-diff pair
 	# is INVALID.
-	# L056 D12S2V1 dashed (installed v3 set; the old D12S1V1 periods
+	# L057 D12S2V1 dashed (installed v3 set; the old D12S1V1 periods
 	# 3.2/3.0 in this comment were STALE — the installed periods are
 	# 2.8/2.6, under which 3.3s is solid again, so the pair was
 	# pixel-identical): A period 2.8 phase 0 on 2.0, B period 2.6
 	# phase 0.5 on 1.8. At 1.0s both ON (dark); at 2.5s both OFF
 	# (fposmod(2.5,2.8)=2.5>=2.0; fposmod(2.0,2.6)=2.0>=1.8).
-	# L031 D07S2V1 periodic pillar (installed v3 set; old cycle-3.5
+	# L032 D07S2V1 periodic pillar (installed v3 set; old cycle-3.5
 	# math was STALE — installed period is 3.6, so 4.5s lands back at
 	# home): drop_dist 486, drop_speed 600 -> drop_time 0.81,
 	# hang_time 1.79. At 1.0s home (offset 0); at 2.5s dropping,
 	# offset 600*(2.5-1.79)=426px.
-	# L071 D15S1V1 mover: sine f=0.933 at 1.0s vs 0.067 at 2.6s
+	# L072 D15S2V1 mover: sine f=0.933 at 1.0s vs 0.067 at 2.6s
 	#   (period 2.4, dx 70 -> ~61px apart).
-	# L036 D08S1V1 swing saw: angle +5.77deg at 1.0s vs -5.97deg at
+	# L037 D08S2V1 swing saw: angle +5.77deg at 1.0s vs -5.97deg at
 	#   2.6s (arc 12deg, period 3.4).
-	var phase_pairs: Array = [["L056", 2.5], ["L031", 2.5], ["L071", 2.6], ["L036", 2.6]]
+	var phase_pairs: Array = [["L057", 2.5], ["L032", 2.5], ["L072", 2.6], ["L037", 2.6]]
 	for pair in phase_pairs:
 		var pair_id: String = pair[0]
 		var pair_t2: float = pair[1]
@@ -253,16 +253,15 @@ func _default_level_ids() -> Array[String]:
 	# EXPLICIT flat list (v3, no doors): first level of each
 	# archetype group (5-level groups, first = index 0,5,10,...),
 	# PLUS extras L003, L008, L013, PLUS dark-palette halo shots
-	# L061, L101, L151, L176, L201 (several already in the flat
+	# L062, L102, L152 (several already in the flat
 	# list; duplicates removed, order kept).
 	var explicit: Array[String] = ["L001", "L006", "L011", "L016", "L021",
 		"L026", "L031", "L036", "L041", "L046", "L051", "L056", "L061",
 		"L066", "L071", "L076", "L081", "L086", "L091", "L096", "L101",
 		"L106", "L111", "L116", "L121", "L126", "L131", "L136", "L141",
-		"L146", "L151", "L156", "L161", "L166", "L171", "L176", "L181",
-		"L186", "L191", "L196", "L201", "L206", "L211",
+		"L146", "L151", "L156", "L161",
 		"L003", "L008", "L013",
-		"L061", "L101", "L151", "L176", "L201"]
+		"L062", "L102", "L152"]
 	var ids: Array[String] = []
 	for id in explicit:
 		if not ids.has(id):

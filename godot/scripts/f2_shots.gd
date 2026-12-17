@@ -7,7 +7,7 @@ extends Node
 #     --shot-out <dir>
 # Captures into <dir> (default ~/workspace/trap-tower/verification/shots-f2):
 #   map_f2.png          fresh map, DAILY + NIGHTMARE buttons (locked)
-#   nightmare_locked.png  locked overlay: requirement + DONE 0/215
+#   nightmare_locked.png  locked overlay: requirement + DONE 0/165
 #   daily_overlay.png   daily overlay: today's date + NOT DONE YET
 #   daily_play.png      real daily level (today's seed), hero mid-run,
 #                       DAILY tag under the level chip
@@ -15,7 +15,7 @@ extends Node
 #                       (display fixture: daily_best written directly;
 #                       the real win->record path is proven by the
 #                       F2 probe, not by this capture)
-#   map_nightmare_on.png  all-215 map, NIGHTMARE armed (NIGHTMARE ON)
+#   map_nightmare_on.png  all-165 map, NIGHTMARE armed (NIGHTMARE ON)
 #   nightmare_play.png  real L001 in nightmare mode: mirrored layout
 #                       (door on the left, spawn on the right) +
 #                       NIGHTMARE tag, hero driving left
@@ -111,8 +111,8 @@ func _run() -> void:
 	await _capture_now(_out_dir + "/daily_done.png")
 	await _remove(map_inst)
 
-	# 6. All-215 map: arm nightmare, capture NIGHTMARE ON.
-	_write_progress(214, ids)
+	# 6. All-165 map: arm nightmare, capture NIGHTMARE ON.
+	_write_progress(164, ids)
 	TTNightmare.refresh_unlock()
 	TTState.nightmare_armed = false
 	map_inst = map_scene.instantiate()

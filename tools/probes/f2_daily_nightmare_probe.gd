@@ -4,7 +4,7 @@ extends SceneTree
 # Headless SceneTree script — real map/game scenes, real save files,
 # real physics (wins are triggered by teleporting the hero into the
 # door rect, the same technique the UI probe uses; passability itself
-# is proven by the autopilot: daily 12/12, nightmare 215/215).
+# is proven by the autopilot: daily 12/12, nightmare 165/165).
 # Asserts:
 #   v1.0.4 save compat (progress section only -> daily_best empty,
 #     nightmare locked + not cleared, nightmare.cfg empty)
@@ -15,10 +15,10 @@ extends SceneTree
 #   daily win records daily_best[today] (completed + best_time) and
 #     touches NOTHING else (no completed id, no best_times entry,
 #     no ghost, highest unchanged)
-#   nightmare locked on a fresh save (overlay states the 215-level
-#     requirement + DONE 0/215); tapping the locked button never
+#   nightmare locked on a fresh save (overlay states the 165-level
+#     requirement + DONE 0/165); tapping the locked button never
 #     starts a level
-#   nightmare unlocks when all 215 are complete (refresh_unlock
+#   nightmare unlocks when all 165 are complete (refresh_unlock
 #     persists the flag); the map button toggles NIGHTMARE ON, and a
 #     stage tap then starts a mirrored + tightened level (spawn x
 #     mirrored, falling stand_time 1.0 -> 0.6, HUD NIGHTMARE)
@@ -28,7 +28,7 @@ extends SceneTree
 #     that has a falling platform (L001 has none), every falling
 #     platform's stand_time exactly normal x 0.6 (STAND_SCALE).
 #   nightmare win records ONLY nightmare.cfg (best_times stays
-#     empty, completed unchanged); the 215th nightmare win sets
+#     empty, completed unchanged); the 165th nightmare win sets
 #     nightmare_cleared + unlocks NIGHTMARE SLAYER
 # Usage:
 #   godot --headless --fixed-fps 60 --path <project> -s <abs path>/f2_daily_nightmare_probe.gd
@@ -141,7 +141,7 @@ func _run() -> void:
 	_levels = loaded["levels"]
 	for lv in _levels:
 		_ids.append(str((lv as Dictionary).get("id", "")))
-	_check("load0: 215 levels loaded", _levels.size() == 215, "total=" + str(_levels.size()))
+	_check("load0: 165 levels loaded", _levels.size() == 165, "total=" + str(_levels.size()))
 	var today := TTDaily.today_string()
 	var map_scene: PackedScene = load("res://scenes/map.tscn")
 	var game_scene: PackedScene = load("res://scenes/game.tscn")
@@ -156,7 +156,7 @@ func _run() -> void:
 		and bool(d0["nightmare_cleared"]) == false
 		and TTNightmare.load_completed().is_empty(),
 		"daily=" + str(d0["daily_best"]) + " nm_unlocked=" + str(d0["nightmare_unlocked"]))
-	_check("compat2: nightmare NOT unlocked at 14/215",
+	_check("compat2: nightmare NOT unlocked at 14/165",
 		not TTNightmare.is_unlocked(d0) and not TTNightmare.refresh_unlock())
 
 	# --- 2. daily determinism (in-engine) ----------------------------
@@ -187,7 +187,7 @@ func _run() -> void:
 	_check("map3: fresh save -> nightmare locked in the map state",
 		not bool(map_inst.get("_nightmare_unlocked")))
 	# Locked nightmare: tap opens the locked overlay (requirement +
-	# DONE 0/215... here 14/215), never starts a level.
+	# DONE 0/165... here 14/165), never starts a level.
 	if nm_btn != null:
 		_click_control(nm_btn)
 		await process_frame
@@ -195,8 +195,8 @@ func _run() -> void:
 		_check("map4: locked NIGHTMARE tap opens the locked overlay",
 			nm_ov != null and nm_ov.visible)
 		var nm_texts := _label_texts(nm_ov) if nm_ov != null else []
-		_check("map5: locked overlay states the 215 requirement + DONE 14/215 (two lines)",
-			nm_texts.has("LOCKED - FINISH ALL 215 LEVELS") and nm_texts.has("DONE 14/215"),
+		_check("map5: locked overlay states the 165 requirement + DONE 14/165 (two lines)",
+			nm_texts.has("LOCKED - FINISH ALL 165 LEVELS") and nm_texts.has("DONE 14/165"),
 			"texts=" + str(nm_texts))
 		_check("map6: locked tap causes no scene change + no armed flag",
 			map_inst.is_inside_tree()
@@ -286,12 +286,12 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	# --- 5. nightmare unlock at 215/215 ------------------------------
-	_write_progress(214, _ids)
+	# --- 5. nightmare unlock at 165/165 ------------------------------
+	_write_progress(164, _ids)
 	TTProgress.save_features_patch({"daily_best": {today: {"completed": true, "best_time": 30.0}}})
 	var unlocked := TTNightmare.refresh_unlock()
 	var d2 := TTProgress.load_progress()
-	_check("nm1: all 215 complete -> refresh_unlock persists nightmare_unlocked",
+	_check("nm1: all 165 complete -> refresh_unlock persists nightmare_unlocked",
 		unlocked and bool(d2["nightmare_unlocked"]), "unlocked=" + str(d2["nightmare_unlocked"]))
 	TTState.return_door = -1
 	TTState.nightmare_armed = false
@@ -371,9 +371,9 @@ func _run() -> void:
 	var d3 := TTProgress.load_progress()
 	_check("nm12: nightmare win records ONLY nightmare.cfg (L001 there, best_times still empty)",
 		nm_done.has("L001") and (d3["best_times"] as Dictionary).is_empty()
-		and (d3["completed"] as Array).size() == 215,
+		and (d3["completed"] as Array).size() == 165,
 		"nm_done=" + str(nm_done) + " best=" + str((d3["best_times"] as Dictionary).keys()))
-	_check("nm13: nightmare win does NOT set nightmare_cleared at 1/215",
+	_check("nm13: nightmare win does NOT set nightmare_cleared at 1/165",
 		not bool(d3["nightmare_cleared"]))
 	if is_instance_valid(game_nm):
 		root.remove_child(game_nm)
@@ -433,7 +433,7 @@ func _run() -> void:
 		await process_frame
 	_check("nm10: nightmare falling stand_time tightened x0.6 (first falling level, derived)", nm10_ok, nm10_detail)
 
-	# --- 6. the 215th nightmare win clears the mode ------------------
+	# --- 6. the 165th nightmare win clears the mode ------------------
 	var rest: Array = []
 	for id in _ids:
 		if id != "L001":
@@ -451,13 +451,13 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	var won_nm2 := await _teleport_win(game_nm2)
-	_check("nm14: 215th nightmare level completes", won_nm2)
+	_check("nm14: 165th nightmare level completes", won_nm2)
 	for f in range(240):
 		await process_frame
 		if current_scene != game_nm2 and current_scene != null and current_scene.has_method("open_picker"):
 			break
 	var d4 := TTProgress.load_progress()
-	_check("nm15: 215th nightmare win sets nightmare_cleared",
+	_check("nm15: 165th nightmare win sets nightmare_cleared",
 		bool(d4["nightmare_cleared"]),
 		"cleared=" + str(d4["nightmare_cleared"]))
 	_check("nm16: clearing nightmare unlocks NIGHTMARE SLAYER",

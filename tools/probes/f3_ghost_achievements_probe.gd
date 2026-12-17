@@ -103,7 +103,7 @@ func _run() -> void:
 	_levels = loaded["levels"]
 	for lv in _levels:
 		_ids.append(str((lv as Dictionary).get("id", "")))
-	_check("load0: 215 levels loaded", _levels.size() == 215, "total=" + str(_levels.size()))
+	_check("load0: 165 levels loaded", _levels.size() == 165, "total=" + str(_levels.size()))
 	var tuning := TTuning.load_tuning()
 
 	# --- 1. v1.0.4 save compat --------------------------------------
@@ -128,12 +128,12 @@ func _run() -> void:
 	# complete_level must NOT wipe the features section (regression
 	# guard: the old code rewrote the file with progress keys only).
 	TTProgress.save_features_patch({"deaths": 7})
-	TTProgress.complete_level("L015", 14, 215)
+	TTProgress.complete_level("L015", 14, 165)
 	var d0b := TTProgress.load_progress()
 	_check("compat4: complete_level preserves features section",
 		int(d0b["deaths"]) == 7 and (d0b["completed"] as Array).has("L015"),
 		"deaths=" + str(d0b["deaths"]) + " completed=" + str((d0b["completed"] as Array).size()))
-	TTProgress.unlock_level(14, 215)
+	TTProgress.unlock_level(14, 165)
 	var d0c := TTProgress.load_progress()
 	_check("compat5: unlock_level preserves features section",
 		int(d0c["deaths"]) == 7 and int(d0c["highest_unlocked"]) == 15,
@@ -177,7 +177,7 @@ func _run() -> void:
 	_check("ach3b: 50 stars unlocks STAR COLLECTOR",
 		un3b.has("star_50"), "unlocked=" + str(un3b))
 
-	# --- 5. nightmare / speedster / ghost racer / all-215 / daily ---
+	# --- 5. nightmare / speedster / ghost racer / all-165 / daily ---
 	TTProgress.save_features_patch({"nightmare_cleared": true})
 	var un4 := TTProgress.check_achievements(_ids)
 	_check("ach4: nightmare_cleared unlocks NIGHTMARE SLAYER",
@@ -206,15 +206,15 @@ func _run() -> void:
 	# NOTE: _write_progress writes a progress-only file (the old
 	# fixture-writer shape) which drops the features section, so
 	# the accumulated feature fixture is re-applied AFTER it.
-	_write_progress(214, _ids)
+	_write_progress(164, _ids)
 	TTProgress.save_features_patch({
 		"deaths": 500, "stars_collected": fifty,
 		"best_times": {"L001": 8.5}, "best_improved_count": 1,
 		"nightmare_cleared": true, "daily_best": daily,
 	})
 	var un9 := TTProgress.check_achievements(_ids, today)
-	_check("ach9: all 215 levels unlocks TOWER MASTER",
-		un9.has("all_215"), "unlocked=" + str(un9))
+	_check("ach9: all 165 levels unlocks TOWER MASTER",
+		un9.has("all_165"), "unlocked=" + str(un9))
 	var d9 := TTProgress.load_progress()
 	_check("ach9b: all 12 achievements unlocked in this fixture run",
 		(d9["achievements_unlocked"] as Array).size() == 12,
@@ -383,10 +383,14 @@ func _run() -> void:
 		stats_texts.has("123"), "texts=" + str(stats_texts))
 	_check("stats2: stats screen shows real time played 61:01",
 		stats_texts.has("61:01"))
-	_check("stats3: stats screen shows real completion 47%",
-		stats_texts.has("47%"))
-	_check("stats4: stats screen shows real stars 25/215 + levels 100/215",
-		stats_texts.has("25/215") and stats_texts.has("100/215"))
+	# Trim 16 Dec 2026: 100/165 rounds to 61%.
+	# The game is correct (features.gd completion_pct rounds); the
+	# literal was stale from the renumber, same class as the v105
+	# win7/win9 literals fixed in the phase-2 lane.
+	_check("stats3: stats screen shows real completion 61%",
+		stats_texts.has("61%"))
+	_check("stats4: stats screen shows real stars 25/165 + levels 100/165",
+		stats_texts.has("25/165") and stats_texts.has("100/165"))
 	_check("stats5: stats screen shows real fastest level L001 0:08",
 		stats_texts.has("L001 0:08"))
 	_check("stats6: stats screen shows real best-total 0:20",

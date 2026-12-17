@@ -25,7 +25,7 @@ extends RefCounted
 # Save contract (TTProgress): daily_best[YYYY-MM-DD] =
 # {"completed": bool, "best_time": float}. A daily win never touches
 # completed / best_times / ghosts: the daily level has no place in
-# the 215-level tower.
+# the 165-level tower.
 
 const FLOOR_TOP := 640.0
 const FLOOR_Y := 720.0

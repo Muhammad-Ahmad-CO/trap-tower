@@ -73,7 +73,7 @@ func _run() -> void:
 		_check("warn-" + date + ": zero visual-rule warnings", warns.is_empty(),
 			"warnings=" + str(warns))
 		levels.append(a)
-	var data := {"schema_version": 3, "tuning_version": 1, "levels": levels}
+	var data := {"schema_version": 5, "tuning_version": 1, "levels": levels}
 	var f := FileAccess.open(out_arg, FileAccess.WRITE)
 	if f == null:
 		print("F2DAILY ERROR: cannot write ", out_arg)
