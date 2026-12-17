@@ -2,7 +2,7 @@ class_name TTStarData
 extends RefCounted
 
 # Hidden-star positions: res://data/stars.json, keyed by level ID
-# (L001..L215 + B001..B005). NEVER in levels.json — the level file is
+# (L001..L165 + B001..B005). NEVER in levels.json — the level file is
 # owned by Lane 2b and the star file is owned by Lane F1.
 # Missing file / bad entry = no star (never a load error): the game
 # must keep working if the star file is absent.

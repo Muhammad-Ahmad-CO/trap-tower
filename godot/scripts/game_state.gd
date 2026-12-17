@@ -48,3 +48,10 @@ static var pending_credits := false
 # cross-scene carrier, like bonus/daily/nightmare above; it invents
 # no chapter mapping (the chapter->door table is U4's).
 static var speedrun_chapter := 0
+
+# Simple-design opening menu: which map overlay the opening screen
+# asked for ("daily"/"nightmare"/"skins"/"trophies"/"stats"/
+# "speedrun"/"settings"; "" = plain map). Set by title.gd before
+# changing to the map scene; consumed (then cleared) by map.gd,
+# which opens the matching existing overlay.
+static var pending_menu := ""

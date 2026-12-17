@@ -2,9 +2,9 @@
 
 An ORIGINAL minimalist 2D tricky platformer for Android, built with Godot 4.3.
 One screen = one level. Flat 2-colour levels, a tiny runner, hidden traps, and
-one small white door. Levels ship FLAT: 215 individually selectable levels in
-43 archetype groups of 5 — one gimmick per group, one palette per group —
-chosen from a world map with one node per level. No copied assets, characters,
+one small white door. Levels ship FLAT: 165 individually selectable levels in
+33 archetype groups (doors) of 5 — one gimmick per group, one palette per group —
+chosen from a world map with one node per door. No copied assets, characters,
 levels, or names from any other game — everything here is original.
 
 Made by Ahmed.
@@ -42,12 +42,12 @@ the `trap-tower-apk` artifact.
   writes a candidates file, never the shipped file directly).
 - `tools/assemble_levels.py` — assembles the shipped `levels.json` from
   autopilot-passing candidates (first passing variant per archetype/slot;
-  tops up from spare archetype D44; fails below a 200-level floor).
+  33 doors / 165 levels after the 16 Dec 2026 trim; fails below 165).
 - `tools/check_levels.py` — static solvability + distinctness verifier.
 - `tools/autopilot/` — headless playthrough verification through real physics.
 - `tools/touch_test/` — injected multi-touch input tests.
 - `tools/probes/` — headless behaviour probes (death flow, UI flows).
-- `LEVEL_SCHEMA.md` — the level-data contract (v2).
+- `LEVEL_SCHEMA.md` — the level-data contract (v5).
 
 Levels are data-driven: every shipped level must pass the static harness AND a
 headless autopilot playthrough in the FINAL assembled file. The verified count

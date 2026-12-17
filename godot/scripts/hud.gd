@@ -10,7 +10,7 @@ extends Node2D
 # Top-right: "SKIP >>", visible ONLY when deaths in the current level
 # reach 3 (game pushes deaths per frame; the HUD owns no save state).
 # Lane U4 (M2): skull icon + "n/5" (hidden keys found in this level's
-# chapter, 5 per chapter) in a row UNDER the pips — pips y 12..35,
+# chapter, 5+5+2 per chapter) in a row UNDER the pips — pips y 12..35,
 # skull row y 40..56, mode tag y 56..77 (unchanged), Lane U5's
 # speedrun timer y 84 (its spot is reserved here, do not move the
 # mode tag down). The skull row is drawn by the HUD; the game owns
@@ -18,10 +18,10 @@ extends Node2D
 # HUD accent colours (dark-red + yellow) are FIXED code constants,
 # independent of the level palette, and never clash with any palette
 # (proven on gold palettes, the v1.0.3 contrast minor). During the death
-# state set_dead(true) hides pause + restart + back (+ skip): only the
-# top-centre indicator stays. The HUD root is PROCESS_MODE_ALWAYS so
-# its buttons stay clickable while the tree is paused; children
-# inherit that mode.
+# state the buttons stay VISIBLE but inert (P-EW-9, 27 Nov 2026) —
+# only the top-centre indicator + the retry prompt change. The HUD root
+# is PROCESS_MODE_ALWAYS so its buttons stay clickable while the tree
+# is paused; children inherit that mode.
 
 signal pause_pressed
 signal restart_pressed
@@ -181,7 +181,7 @@ class IconButton extends Control:
 
 var level_number := 1
 # Lane A (v1.0.9): door-progress pips. _pips_total = stages in the
-# current door (5 normally; D03 has 4, D44 has 1); _pips_filled =
+# current door (5 in every door); _pips_filled =
 # completed stages in this door. level_number is KEPT (probes read
 # it) but no longer drawn — the pips replace the number chip.
 var _pips_filled := 0
@@ -313,7 +313,9 @@ func set_deaths(death_count: int) -> void:
 
 func _refresh_skip() -> void:
 	if _skip_btn != null:
-		_skip_btn.visible = (not _dead) and _deaths >= 3
+		# P-EW-9: the skip button stays visible while dead (like
+		# the other HUD buttons); it is inert via _on_skip_btn.
+		_skip_btn.visible = _deaths >= 3
 
 
 func is_skip_visible() -> bool:
@@ -426,23 +428,24 @@ func _refresh_ghost_btn() -> void:
 
 
 func _on_ghost_btn() -> void:
+	if _dead:
+		return
 	_ghost_on = not _ghost_on
 	_refresh_ghost_btn()
 	ghost_toggled.emit(_ghost_on)
 
 
-# Death state: pause + restart (+ skip) hidden; only the top-centre
-# level indicator stays. Called every physics frame by the game node.
+# Death state (P-EW-9, Doors 1-3 polish, 27 Nov 2026): the HUD
+# buttons STAY VISIBLE while dead — the official HUD is unchanged
+# on death. They are INERT while dead (the handlers below return
+# early on _dead): the official's dead-state button behaviour is
+# unrecorded, so inert is the safe choice — a dead-state tap must
+# never pause, restart, exit or skip. Called every physics frame
+# by the game node.
 func set_dead(is_dead: bool) -> void:
 	if is_dead == _dead:
 		return
 	_dead = is_dead
-	if _pause_btn != null:
-		_pause_btn.visible = not _dead
-	if _restart_btn != null:
-		_restart_btn.visible = not _dead
-	if _back_btn != null:
-		_back_btn.visible = not _dead
 	_refresh_skip()
 
 
@@ -451,14 +454,20 @@ func is_dead_hidden() -> bool:
 
 
 func _on_pause_btn() -> void:
+	if _dead:
+		return
 	pause_pressed.emit()
 
 
 func _on_restart_btn() -> void:
+	if _dead:
+		return
 	restart_pressed.emit()
 
 
 func _on_back_btn() -> void:
+	if _dead:
+		return
 	back_pressed.emit()
 
 
@@ -475,6 +484,8 @@ func back_rect() -> Rect2:
 
 
 func _on_skip_btn() -> void:
+	if _dead:
+		return
 	skip_pressed.emit()
 
 

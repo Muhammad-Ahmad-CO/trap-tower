@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Trap Tower level generator, Run 2 (sole producer of level candidates).
 
-Redesign: 44 DOORS x 5 stage slots x 2-3 variants of candidates, one
+Redesign: 33 DOORS x 5 stage slots x 2-3 variants of candidates, one
 DISTINCT archetype/gimmick per door (shape + hazard family + palette).
+(Trimmed 16 Dec 2026 by user order: defaults are doors 1-33; the
+builders for doors 34-44 remain a historical library only and cannot
+ship by default or through tools/assemble_levels.py.)
 Candidates are written to a candidates file (NOT the shipped
 godot/data/levels.json); tools/assemble_levels.py joins an autopilot
 report and writes the shipped file. Candidate IDs are
@@ -71,7 +74,9 @@ Usage:
                                    [--min-levels N] [--quiet]
 
 Defaults: --out is ~/workspace/trap-tower/verification/candidates.json,
---tuning is the repo tuning.json, all 44 doors, slots 1-5, per-door
+--tuning is the repo tuning.json, doors 1-33 (trimmed 16 Dec 2026;
+builders for 34-44 remain as a historical library, never shipped
+by default), slots 1-5, per-door
 variant counts (2, or 3 for structurally risky doors). --variants N
 caps the variant count per door/slot (pilot runs use 1).
 --min-levels defaults to the full requested candidate count: any
@@ -90,7 +95,7 @@ sys.path.insert(0, str(HERE))
 import check_levels  # noqa: E402  (exact verifier: schema + distinctness)
 
 SEED_DEFAULT = 20261118
-SCHEMA_VERSION = 3  # LEVEL_SCHEMA.md v3 (frozen contract version)
+SCHEMA_VERSION = 5  # LEVEL_SCHEMA.md v5 (frozen contract version)
 FLOOR_TOP = 500     # legacy level-design choice for the Run 2/3
                     # builders; the v3 floor is y=720 (FLOOR_Y).
                     # v3 pilot builders use their own ground tops.
@@ -5633,23 +5638,23 @@ def v3_d04(c, kk, salt, slot, variant):
 # D04 levels. Proven per coin by lane-u1/scratch/prove_coins.py
 # (real discrete physics, worst min-overlap 15.0px) and enforced by
 # tools/check_levels.py check_coins.
-#   L015: 7-coin row over the gap (official M4 pattern).
-#   L016: stair-path coins + vertical coin column over the upper slab.
-#   L017: 7-coin row over the gap + stair-path coins.
-#   L018: 5-coin row over each of the two gaps.
-#   L019: stair-path coins + vertical column + upper-slab row.
+#   L016: 7-coin row over the gap (official M4 pattern).
+#   L017: stair-path coins + vertical coin column over the upper slab.
+#   L018: 7-coin row over the gap + stair-path coins.
+#   L019: 5-coin row over each of the two gaps.
+#   L020: stair-path coins + vertical column + upper-slab row.
 # ---------------------------------------------------------------------------
 
 V109_D04_COINS_BY_LEVEL_ID = {
-    "L015": [(570, 245), (590, 245), (610, 245), (630, 245),
+    "L016": [(570, 245), (590, 245), (610, 245), (630, 245),
              (650, 245), (670, 245), (690, 245)],
-    "L016": [(400, 215), (520, 170), (600, 170), (600, 140), (600, 112)],
-    "L017": [(450, 245), (470, 245), (490, 245), (510, 245),
+    "L017": [(400, 215), (520, 170), (600, 170), (600, 140), (600, 112)],
+    "L018": [(450, 245), (470, 245), (490, 245), (510, 245),
              (530, 245), (550, 245), (570, 245),
              (980, 215), (1100, 170)],
-    "L018": [(410, 245), (430, 245), (450, 245), (470, 245), (490, 245),
+    "L019": [(410, 245), (430, 245), (450, 245), (470, 245), (490, 245),
              (810, 245), (830, 245), (850, 245), (870, 245), (890, 245)],
-    "L019": [(320, 215), (440, 170), (600, 170), (600, 140), (600, 112),
+    "L020": [(320, 215), (440, 170), (600, 170), (600, 140), (600, 112),
              (850, 170), (950, 170)],
 }
 
@@ -6876,7 +6881,7 @@ def v3_d24(c, kk, salt, slot, variant):
     if slot == 1:  # flat: triggered 600 + periodic 630 (overlap 630-640)
         plats, spawn, door = _r_flat(c)
         # F4 (lane F4, 2026-11-22): pair 600/630 -> 460/490
-        # (+30 overlap kept). L115/L118 shared the pair
+        # (+30 overlap kept). L116/L119 shared the pair
         # (600,130,40,104)+(630,130,60,104). Flat ground;
         # popup at 750 stays 200 px clear; trigger 283->171.
         hazards = [_h_pillar_trig(c, 460, py, ph, trig_speed),
@@ -8425,7 +8430,7 @@ def v3_d44(c, kk, salt, slot, variant):
                    _vt(1000, 640, 40)]
         spawn, door = (70, 640), (1190, 640)
     return plats + [_fp(c)], hazards, spawn, door, skel
-# --- v3 skeleton table + builder registry (all 44 doors) ------------------
+# --- v3 skeleton table + builder registry (44 archetype builders; shipped doors 1-33 after trim) ------------------
 
 V3_SKELETONS = {
     1: {1: "stairs-pit", 2: "valley-pit", 3: "U-corridor-pit",
@@ -9201,7 +9206,7 @@ def main(argv=None):
                     help="tuning.json (default: repo godot/data/tuning.json)")
     ap.add_argument("--seed", type=int, default=SEED_DEFAULT)
     ap.add_argument("--doors", default=None,
-                    help="comma-separated door numbers (default: all 44)")
+                    help="comma-separated door numbers (default: 1-33)")
     ap.add_argument("--slots", default=None,
                     help="comma-separated slot numbers 1-5 (default: all)")
     ap.add_argument("--variants", type=int, default=None,
@@ -9254,7 +9259,7 @@ def main(argv=None):
     seed_salt = args.seed % 97
 
     want_doors = _parse_csv_ints(args.doors) if args.doors \
-        else [d for (d, _n, _f, _v) in DOORS]
+        else [d for (d, _n, _f, _v) in DOORS if d <= 33]
     want_slots = _parse_csv_ints(args.slots) if args.slots else [1, 2, 3, 4, 5]
     table = {d: (name, fn, nv) for (d, name, fn, nv) in DOORS}
     for d in want_doors:

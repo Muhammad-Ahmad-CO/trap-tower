@@ -3,61 +3,53 @@ extends RefCounted
 
 # Single source of truth for the v1.0.5 door grouping, derived
 # programmatically from verification/exceed/assembly-mapping-exceed.json
-# (output sha256 350de95b == live levels.json). 44 doors, 215 stages.
-# Door 3 has 4 stages (L011-014); door 44 is the single-stage FINAL
-# door (L215 final-mega). NEVER derive doors by dividing the level
-# index: door 3 breaks that from door 4 on. One template per door, and all
-# 44 templates are DISTINCT (zero duplicates) — every door's
+# (output sha256 350de95b == assembly-time levels.json). Trimmed
+# 16 Dec 2026 (user order): 33 doors, 165 stages (L001-L165); doors
+# 34-44 (L166-L216) were built as level data (doors closed in
+# verification) and removed by that order; Doors 34-44 are not
+# built in the shipped game. Every door has 5 stages;
+# door 33 (keyloc, L161-L165) is the FINAL door. NEVER derive doors
+# by dividing the level index. One template per door, and all
+# 33 templates are DISTINCT (zero duplicates) — every door's
 # obstacle type differs from every other door's. One palette per
-# door: door N uses palette N-1. Slots are variants of one gimmick;
+# door (doors 31-33 use palettes 74-76). Slots are variants of one gimmick;
 # no difficulty-ramp claim is made anywhere.
 
 # Per door: first level index (0-based), stage count, template, palette.
 const DOORS := [
 	{"first": 0, "count": 5, "template": "pitfall", "palette": 0},
 	{"first": 5, "count": 5, "template": "spike-hops", "palette": 1},
-	{"first": 10, "count": 4, "template": "saw-runs", "palette": 2},
-	{"first": 14, "count": 5, "template": "popup-spikes", "palette": 3},
-	{"first": 19, "count": 5, "template": "triggered-spikes", "palette": 4},
-	{"first": 24, "count": 5, "template": "triggered-pillars", "palette": 5},
-	{"first": 29, "count": 5, "template": "periodic-pillars", "palette": 6},
-	{"first": 34, "count": 5, "template": "swing-saws", "palette": 7},
-	{"first": 39, "count": 5, "template": "patrol-saws", "palette": 8},
-	{"first": 44, "count": 5, "template": "gap-saws", "palette": 9},
-	{"first": 49, "count": 5, "template": "spiked-columns", "palette": 10},
-	{"first": 54, "count": 5, "template": "dashed-chains", "palette": 11},
-	{"first": 59, "count": 5, "template": "falling-floors", "palette": 12},
-	{"first": 64, "count": 5, "template": "tilting-blocks", "palette": 13},
-	{"first": 69, "count": 5, "template": "moving-bridges", "palette": 14},
-	{"first": 74, "count": 5, "template": "mover-chains", "palette": 15},
-	{"first": 79, "count": 5, "template": "ceiling-spikes", "palette": 16},
-	{"first": 84, "count": 5, "template": "wall-spikes", "palette": 17},
-	{"first": 89, "count": 5, "template": "step-climbs", "palette": 18},
-	{"first": 94, "count": 5, "template": "double-gaps", "palette": 19},
-	{"first": 99, "count": 5, "template": "pit-bridges", "palette": 20},
-	{"first": 104, "count": 5, "template": "gauntlets", "palette": 21},
-	{"first": 109, "count": 5, "template": "timed-mixes", "palette": 22},
-	{"first": 114, "count": 5, "template": "pillar-alleys", "palette": 23},
-	{"first": 119, "count": 5, "template": "pillar-forests", "palette": 24},
-	{"first": 124, "count": 5, "template": "grand-mixes", "palette": 25},
-	{"first": 129, "count": 5, "template": "mover-lifts", "palette": 26},
-	{"first": 134, "count": 5, "template": "tower-descents", "palette": 27},
-	{"first": 139, "count": 5, "template": "reversed-runs", "palette": 28},
-	{"first": 144, "count": 5, "template": "skyline-city", "palette": 29},
-	{"first": 149, "count": 5, "template": "drop-shafts", "palette": 30},
-	{"first": 154, "count": 5, "template": "zigzag-descents", "palette": 31},
-	{"first": 159, "count": 5, "template": "saw-fields", "palette": 32},
-	{"first": 164, "count": 5, "template": "trigger-pits", "palette": 33},
-	{"first": 169, "count": 5, "template": "spike-forests", "palette": 34},
-	{"first": 174, "count": 5, "template": "ceiling-gauntlets", "palette": 35},
-	{"first": 179, "count": 5, "template": "saw-corridors", "palette": 36},
-	{"first": 184, "count": 5, "template": "timed-corridors", "palette": 37},
-	{"first": 189, "count": 5, "template": "dashed-towers", "palette": 38},
-	{"first": 194, "count": 5, "template": "column-forests", "palette": 39},
-	{"first": 199, "count": 5, "template": "final-tower-saws", "palette": 40},
-	{"first": 204, "count": 5, "template": "final-skyline", "palette": 41},
-	{"first": 209, "count": 5, "template": "final-reversed", "palette": 42},
-	{"first": 214, "count": 1, "template": "final-mega", "palette": 43},
+	{"first": 10, "count": 5, "template": "saw-runs", "palette": 2},
+	{"first": 15, "count": 5, "template": "popup-spikes", "palette": 3},
+	{"first": 20, "count": 5, "template": "triggered-spikes", "palette": 4},
+	{"first": 25, "count": 5, "template": "triggered-pillars", "palette": 5},
+	{"first": 30, "count": 5, "template": "periodic-pillars", "palette": 6},
+	{"first": 35, "count": 5, "template": "swing-saws", "palette": 7},
+	{"first": 40, "count": 5, "template": "patrol-saws", "palette": 8},
+	{"first": 45, "count": 5, "template": "gap-saws", "palette": 9},
+	{"first": 50, "count": 5, "template": "spiked-columns", "palette": 10},
+	{"first": 55, "count": 5, "template": "dashed-chains", "palette": 11},
+	{"first": 60, "count": 5, "template": "falling-floors", "palette": 12},
+	{"first": 65, "count": 5, "template": "tilting-blocks", "palette": 13},
+	{"first": 70, "count": 5, "template": "moving-bridges", "palette": 14},
+	{"first": 75, "count": 5, "template": "mover-chains", "palette": 15},
+	{"first": 80, "count": 5, "template": "ceiling-spikes", "palette": 16},
+	{"first": 85, "count": 5, "template": "wall-spikes", "palette": 17},
+	{"first": 90, "count": 5, "template": "step-climbs", "palette": 18},
+	{"first": 95, "count": 5, "template": "double-gaps", "palette": 19},
+	{"first": 100, "count": 5, "template": "pit-bridges", "palette": 20},
+	{"first": 105, "count": 5, "template": "gauntlets", "palette": 21},
+	{"first": 110, "count": 5, "template": "timed-mixes", "palette": 22},
+	{"first": 115, "count": 5, "template": "pillar-alleys", "palette": 23},
+	{"first": 120, "count": 5, "template": "pillar-forests", "palette": 24},
+	{"first": 125, "count": 5, "template": "grand-mixes", "palette": 25},
+	{"first": 130, "count": 5, "template": "mover-lifts", "palette": 26},
+	{"first": 135, "count": 5, "template": "tower-descents", "palette": 27},
+	{"first": 140, "count": 5, "template": "reversed-runs", "palette": 28},
+	{"first": 145, "count": 5, "template": "skyline-city", "palette": 29},
+	{"first": 150, "count": 5, "template": "startup", "palette": 74},
+	{"first": 155, "count": 5, "template": "keyrun", "palette": 75},
+	{"first": 160, "count": 5, "template": "keyloc", "palette": 76},
 ]
 
 static func door_count() -> int:

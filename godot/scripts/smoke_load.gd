@@ -30,8 +30,11 @@ func _initialize() -> void:
 		"hazards": [
 			{"type": "spikes", "x": 300, "y": 476, "w": 120, "h": 24, "dir": "up", "period": 2.4, "phase": 0.0, "on_time": 1.2},
 		],
+		# Fix cycle 2: L002 is a pinned chapter-key level
+		# (KEY_PINS), so the smoke dict carries its key.
+		"keys": [{"x": 700, "y": 462}],
 	}
-	var data := {"schema_version": 3, "tuning_version": 1, "levels": [lv1, lv2]}
+	var data := {"schema_version": 5, "tuning_version": 1, "levels": [lv1, lv2]}
 	var err: String = data_script.validate_file(data, tuning)
 	if err != "":
 		print("SMOKE ERROR: validation failed: ", err)

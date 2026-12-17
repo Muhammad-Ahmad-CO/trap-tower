@@ -4,8 +4,10 @@ extends Node2D
 # Overlay controls (LEVEL_SCHEMA.md v3): THREE large transparent
 # OUTLINED chevrons overlaying the play area — NO solid bar, NO filled
 # buttons at rest. Left chevron, right chevron, and a LARGER up/roof
-# chevron for jump (never a house shape). Outline colour = the level's
-# LIGHT colour (the lighter of bg/trap); fill-on-press feedback.
+# chevron for jump (never a house shape). Outline colour = dark red
+# #7E2100 (P-EW-2, Doors 1-3 polish 27 Nov 2026 — the official's
+# colour, on every palette); fill-on-press feedback in the same
+# dark red.
 # Generous hitboxes (larger than the drawn outlines). Multi-touch:
 # each finger tracked by its InputEvent index; a button releases when
 # its finger drags off it or lifts. No stuck input.
@@ -45,24 +47,31 @@ var left_hit := Rect2(38, 598, 217, 116)
 var right_hit := Rect2(273, 598, 217, 116)
 var jump_hit := Rect2(1027, 598, 217, 116)
 
-var light_col := Color.html("E8871E")
-var dark_col := Color.html("2B0A8A")
+# P-EW-2 (Doors 1-3 polish, 27 Nov 2026): the official's
+# controls are dark red ~(126,33,0) #7E2100 (Lane C measured),
+# rest AND press states. The old palette-derived peach/light
+# outline + palette press fills are gone — the peach-on-peach
+# readability defect goes with them. The large up-arrow jump
+# button shape is unchanged (user requirement).
+const CONTROL_RED := Color(126.0 / 255.0, 33.0 / 255.0, 0.0)
 
-# Press-fill colour (legacy single value): the palette colour
-# CONTRASTING with the sky the buttons sit over (set in setup();
-# default = dark, matching the default orange sky). Tint fix, 21 Nov.
-# Kept for the standalone path (no platform data); the game path now
-# uses the per-button fills below (Lane A2).
-var press_col := Color.html("2B0A8A")
+var light_col := CONTROL_RED
+var dark_col := CONTROL_RED
+
+# Press-fill colour (legacy single value): P-EW-2 — dark red,
+# like the rest outline. Kept for the standalone path (no
+# platform data); the game path now uses the per-button fills
+# below (Lane A2), which P-EW-2 also forces to dark red.
+var press_col := CONTROL_RED
 
 # Per-button press fills (Lane A2): each button's fill contrasts with
 # the MAJORITY surface under that button (BG colour if >=50% of the
 # button's area is over solid platforms, else the SOLID/platform
 # colour). Set in setup() from the level's solid rects; the matching
 # coverage fractions are kept for probes.
-var press_fill_left := Color.html("2B0A8A")
-var press_fill_right := Color.html("2B0A8A")
-var press_fill_jump := Color.html("2B0A8A")
+var press_fill_left := CONTROL_RED
+var press_fill_right := CONTROL_RED
+var press_fill_jump := CONTROL_RED
 var press_cov_left := 0.0
 var press_cov_right := 0.0
 var press_cov_jump := 0.0
@@ -81,8 +90,12 @@ var touch_jump: bool:
 
 
 func setup(_tuning: Dictionary, pal: Dictionary, p_solids: Array = []) -> void:
-	# Schema v3: the DEPRECATED tuning `control_bar` entry is never
-	# read. Colour = the lighter of the level's bg/trap.
+	# P-EW-2 (Doors 1-3 polish, 27 Nov 2026): rest outline AND
+	# press fill are the official dark red #7E2100 on every
+	# palette — the palette-derived colours below are computed
+	# only so the coverage/probe values stay meaningful, then
+	# overridden. The old "lighter of bg/trap" outline rule is
+	# gone (it produced the peach #FEB754 on palette 44).
 	var bg := TTuning.col(str(pal.get("bg", "#E8871E")))
 	var trap := TTuning.col(str(pal.get("trap", "#2B0A8A")))
 	var bg_is_light := _luminance(bg) >= _luminance(trap)
@@ -97,6 +110,10 @@ func setup(_tuning: Dictionary, pal: Dictionary, p_solids: Array = []) -> void:
 	# dark skies. Still the fallback when no platform data is passed
 	# (standalone path); the game path overrides per button below.
 	press_col = dark_col if bg_is_light else light_col
+	# P-EW-2 override: dark red everywhere, rest + press.
+	light_col = CONTROL_RED
+	dark_col = CONTROL_RED
+	press_col = CONTROL_RED
 	# Drawing only: controls render above all level art.
 	z_index = 100
 	left_rect = Rect2(60, 620, 173, 72)
@@ -124,6 +141,12 @@ func setup(_tuning: Dictionary, pal: Dictionary, p_solids: Array = []) -> void:
 		press_fill_left = bg if press_cov_left >= 0.5 else solid_col
 		press_fill_right = bg if press_cov_right >= 0.5 else solid_col
 		press_fill_jump = bg if press_cov_jump >= 0.5 else solid_col
+	# P-EW-2 override: press fills are dark red too, whatever the
+	# majority surface under the button is (the coverage fractions
+	# above are still recorded for probes).
+	press_fill_left = CONTROL_RED
+	press_fill_right = CONTROL_RED
+	press_fill_jump = CONTROL_RED
 	queue_redraw()
 
 
