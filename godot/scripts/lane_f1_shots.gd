@@ -48,7 +48,7 @@ func _run() -> void:
 	TTState.return_door = -1
 	TTState.bonus = false
 
-	# 1. Map, fresh progress (STARS 0/215, bonus door locked).
+	# 1. Map, fresh progress (STARS 0/165, bonus door locked).
 	_write_f1_progress(0, [], [], "default")
 	var map_inst: Node = map_scene.instantiate()
 	add_child(map_inst)

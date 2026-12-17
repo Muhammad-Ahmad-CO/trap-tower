@@ -84,12 +84,12 @@ var _star: TTStar = null
 var _star_id := ""
 var _is_bonus := false
 # Lane U1: coins in this level (built by TTBuilder from the level
-# dict) + their save ids ("L015:0" = level id + coin index), parallel
+# dict) + their save ids ("L016:0" = level id + coin index), parallel
 # arrays. Empty when the level has no coins.
 var _coins: Array = []
 var _coin_ids: Array = []
 # Lane U4: keys in this level (spawned by _spawn_key from the level
-# dict) + their save ids ("L016:0" = level id + key index), parallel
+# dict) + their save ids ("L017:0" = level id + key index), parallel
 # arrays. Empty when the level has no key (most levels have none).
 var _keys: Array = []
 var _key_ids: Array = []
@@ -142,7 +142,7 @@ func _ready() -> void:
 		return
 	levels = loaded["levels"]
 	if _is_nightmare:
-		# Nightmare: the same 215 levels, mirrored + tightened at
+		# Nightmare: the same 165 levels, mirrored + tightened at
 		# runtime (levels.json untouched). The transformed dicts are
 		# schema-valid, so _build_from_dict validates them normally.
 		var nm: Array = []
@@ -194,7 +194,12 @@ func _build_from_dict(level: Dictionary, p_tuning: Dictionary, index: int) -> vo
 	_was_dead = false
 	_hero_beat = -1.0
 	_paused = false
-	var err := TTLevelData.validate_level(level, index, p_tuning)
+	# Narrow fix round cycle 2: nightmare dicts are the one
+	# mirrored input validate_level sees; route them through
+	# the explicit mirror entry. Shipped/normal data pins
+	# NORMAL orientation externally (T6 H2).
+	var err := TTLevelData.validate_level(level, index, p_tuning,
+			"mirror" if _is_nightmare else "normal")
 	if err != "":
 		_show_error("level " + str(level.get("id", "?")) + ": " + err)
 		return
@@ -210,6 +215,24 @@ func _build_from_dict(level: Dictionary, p_tuning: Dictionary, index: int) -> vo
 	bg.size = Vector2(1280, 720)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
+	# D7-D2 FIX (recheck-fix pass 3): the official draws a
+	# platform-colour top bar (y 0-52, full width) above the play
+	# area — the room's top frame. Measured from the Mission 6 video
+	# (first salmon row = game y52, 18 samples; top-strip colour =
+	# platform colour in all 5 D06 levels) and confirmed present in
+	# Mission 1's frame (same dark-top / light-interior structure in
+	# that mission's palette), so it is engine chrome, not per-level
+	# data: one bar for every level, drawn after the bg and before
+	# the runtime (platforms/HUD draw over it). The region y0-52
+	# holds no gameplay (walls start at y56). The §7 "interior rect"
+	# model was REFUTED by frame measurement (the salmon extends
+	# below the rect through the pit) — see the pass-3 report.
+	var top_bar := ColorRect.new()
+	top_bar.color = TTuning.col(str(pal.get("platform", "#2B0A8A")))
+	top_bar.position = Vector2.ZERO
+	top_bar.size = Vector2(1280, 52)
+	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top_bar)
 	add_child(runtime)
 	player = builder.player
 	# Lane F1: selected skin + hidden star (real play only — the
@@ -243,8 +266,7 @@ func _build_from_dict(level: Dictionary, p_tuning: Dictionary, index: int) -> vo
 	var mode_text := "DAILY" if _is_daily else ("NIGHTMARE" if _is_nightmare else ("SPEEDRUN" if _is_speedrun else ""))  # Lane U5 STUB (M4): speedrun mode tag.
 	# Lane A (v1.0.9): door-progress pips — filled = completed
 	# stages in this level's door (from the save; 0 when stats are
-	# not persisted, e.g. verifier runs). Door stage count is 5
-	# except D03 (4) and D44 (1).
+	# not persisted, e.g. verifier runs). Every door has 5 stages.
 	var door := TTDoorMap.door_of(index)
 	var door_stages: Array = TTDoorMap.door_levels(door)
 	var pips_filled := 0
@@ -260,9 +282,19 @@ func _build_from_dict(level: Dictionary, p_tuning: Dictionary, index: int) -> vo
 			if done_p.has("L%03d" % (int(idx) + 1)):
 				pips_filled += 1
 		if not _is_daily and not _is_bonus:
-			var kch := TTFeatures.chapter_of_level_index(index)
-			keys_found = TTFeatures.chapter_keys_collected(_prog_p, kch)
-			keys_total = TTFeatures.chapter_keys_total(kch)
+			# Door 33 D33 (spec 3.2/13-M2): replacement INSIDE
+			# this branch only -- L161-L165 show the door-local
+			# count (NM shows collected count too; persist-off
+			# verifier shows 0/5 then bump; daily/bonus ids are
+			# never L161-L165; speedrun chapter-3 shows door-local
+			# in D33, chapter elsewhere -- named delta).
+			if TTFeatures.is_keyloc_level(str(level.get("id", ""))):
+				keys_found = TTFeatures.keyloc_keys_collected(_prog_p)
+				keys_total = 5
+			else:
+				var kch := TTFeatures.chapter_of_level_index(index)
+				keys_found = TTFeatures.chapter_keys_collected(_prog_p, kch)
+				keys_total = TTFeatures.chapter_keys_total(kch)
 	hud.setup(pal, index + 1, not _ghost_node.samples.is_empty(), _ghost_on, mode_text, pips_filled, door_stages.size(), keys_found, keys_total)
 	# Lane U5 STUB (M4): the run timer shows from the first frame of
 	# a run (and again after every auto-advance rebuilds the HUD).
@@ -361,7 +393,7 @@ func _spawn_star(level_id: String, prog: Dictionary) -> void:
 
 
 # Lane U4: spawn this level's hidden key(s) from the level dict
-# (`keys: [{x, y}]`, 15 levels, 5 per chapter). A plain Node2D under
+# (`keys: [{x, y}]`; chapter keys 12 levels, 5+5+2 per chapter). A plain Node2D under
 # the level runtime, like the star: no collision, no physics — the
 # game polls its rect each frame. Hidden in nightmare mode (the
 # `keys` array is not mirrored) and when already collected (real
@@ -392,12 +424,25 @@ func _spawn_key(level: Dictionary) -> void:
 		i += 1
 
 
+# P-EW-8: touch detection for the platform-dependent retry
+# string (and any later touch/desktop wording split). Mobile-OS
+# feature, NOT DisplayServer.is_touchscreen_available() — that
+# call returns TRUE under Xvfb (verified 27 Nov 2026), so it
+# cannot split desktop from touch in this VM at all. The game
+# ships as an Android APK + desktop, so the OS split is the
+# deterministic one: Android/iOS = touch, anything else = keys.
+static func _is_touch_device() -> bool:
+	return OS.has_feature("android") or OS.has_feature("ios")
+
+
 func _build_death_label() -> void:
-	# "TAP TO RETRY" in yellow pixel font, upper centre (~16% down
-	# the screen). Pixel font, not a Label (schema: ALL in-game text
-	# in the code-drawn pixel font).
+	# P-EW-8 (Doors 1-3 polish, 27 Nov 2026): platform-dependent
+	# retry string — desktop "PRESS ANY KEY", touch "TAP TO RETRY".
+	# Yellow pixel font, upper centre (~16% down the screen).
+	# Pixel font, not a Label (schema: ALL in-game text in the
+	# code-drawn pixel font).
 	_death_label = TTPixelLabel.new()
-	_death_label.text = "TAP TO RETRY"
+	_death_label.text = "TAP TO RETRY" if _is_touch_device() else "PRESS ANY KEY"
 	_death_label.pixel_size = 5
 	_death_label.color = TTHUD.HUD_YELLOW
 	_death_label.align = HORIZONTAL_ALIGNMENT_CENTER
@@ -486,17 +531,18 @@ func _physics_process(_delta: float) -> void:
 			# Lane U4: count the death under this level's chapter
 			# too (M8 shows the chapter death count). Daily/bonus
 			# runs are not chapter levels, so they pass no chapter
-			# (global `deaths` only). Nightmare IS the same 215
+			# (global `deaths` only). Nightmare IS the same 165
 			# levels, so its deaths count toward the chapter.
 			var death_chapter := -1
 			if not _is_daily and not _is_bonus:
 				death_chapter = TTFeatures.chapter_of_level_index(level_index)
 			TTProgress.record_death(death_chapter)
 		TTAudio.play_death()
-		# Death particle burst at the hero's death position, then the
-		# TAP TO RETRY prompt (schema: burst first, prompt after).
-		if _death_burst != null and player != null and is_instance_valid(player):
-			_death_burst.spawn_burst(player.global_position)
+		# P-EW-10 (Doors 1-3 polish, 27 Nov 2026): the death
+		# particle burst call is REMOVED — the official death is
+		# hero-vanish + trap-hold only, no burst. The _death_burst
+		# node is still built (harmless, no spawn call reaches it);
+		# hero-hide + trap-hold are untouched (runtime-owned).
 	if _death_label != null and is_instance_valid(_death_label):
 		_death_label.visible = runtime.dead
 	if hud != null and is_instance_valid(hud):
@@ -513,12 +559,17 @@ func _physics_process(_delta: float) -> void:
 		_rec_timer = 0.0
 		_ghost_rec = []
 	_was_dead = runtime.dead
+	if _ghost_node != null and is_instance_valid(_ghost_node):
+		_ghost_node.position.y = runtime.d28_pan_y if runtime != null else 0.0
 	if not runtime.dead and not level_completed and player != null and is_instance_valid(player):
 		_attempt_time += _delta
 		_rec_timer += _delta
 		while _rec_timer >= TTGhost.SAMPLE_DT and _ghost_rec.size() < TTGhost.MAX_SAMPLES:
 			_rec_timer -= TTGhost.SAMPLE_DT
-			_ghost_rec.append(Vector3(player.global_position.x, player.global_position.y, float(player.facing)))
+			# C3: ghost samples are WORLD positions (L140 pan
+			# excluded); the replay node is offset by the live
+			# pan below so the ghost tracks the world.
+			_ghost_rec.append(Vector3(player.global_position.x, player.global_position.y - (runtime.d28_pan_y if runtime != null else 0.0), float(player.facing)))
 	# Lane U5 STUB (M4): speedrun clock — runs through deaths (a
 	# race clock does not stop when you die) and never resets mid-run.
 	if _is_speedrun and not level_completed:
@@ -533,13 +584,21 @@ func _physics_process(_delta: float) -> void:
 		player.touch_left = touch_left
 		player.touch_right = touch_right
 		player.touch_jump = touch_jump
+	# Door 28 model round C3: under the L140 continuous-follow
+	# pan the hero global y includes pan_y while star/coin/key
+	# collect rects are world rects -- poll with the world rect.
+	# d28_pan_y is 0 on every other level (no behaviour change).
+	var _hero_world_rect := Rect2()
+	if player != null and is_instance_valid(player):
+		_hero_world_rect = player.player_rect()
+		_hero_world_rect.position.y -= runtime.d28_pan_y if runtime != null else 0.0
 	# Lane F1 star: collect on touch. Real play only (persist_stats),
 	# never while dead or after the win — and collecting is optional:
 	# it never gates the door/exit.
 	if persist_stats and _star != null and is_instance_valid(_star) and not _star.collected \
 			and player != null and is_instance_valid(player) \
 			and not runtime.dead and not level_completed:
-		if player.player_rect().intersects(_star.collect_rect()):
+		if _hero_world_rect.intersects(_star.collect_rect()):
 			_star.collected = true
 			_star.visible = false
 			TTProgress.collect_star(_star_id)
@@ -558,7 +617,7 @@ func _physics_process(_delta: float) -> void:
 			continue
 		if player != null and is_instance_valid(player) \
 				and not runtime.dead and not level_completed \
-				and player.player_rect().intersects(cn.collect_rect()):
+				and _hero_world_rect.intersects(cn.collect_rect()):
 			cn.collected = true
 			cn.visible = false
 			TTAudio.play_coin()
@@ -579,13 +638,22 @@ func _physics_process(_delta: float) -> void:
 			continue
 		if player != null and is_instance_valid(player) \
 				and not runtime.dead and not level_completed \
-				and player.player_rect().intersects(kn.collect_rect()):
+				and _hero_world_rect.intersects(kn.collect_rect()):
 			kn.collected = true
 			kn.visible = false
 			TTAudio.play_skip()
 			if persist_stats:
 				TTProgress.collect_key(str(_key_ids[i]))
-			if hud != null and is_instance_valid(hud):
+			# Door 32 D32 (spec 3.2): bump only chapter-table
+			# keys (L158); non-chapter D32 keys never bump, so
+			# the displayed count is reload-stable. Door 33 D33:
+			# keyloc keys (L161-L165) DO bump the door-local
+			# count. Persist-independent as shipped.
+			if hud != null and is_instance_valid(hud) \
+					and (TTFeatures.is_chapter_key_level(
+						str(_key_ids[i]).split(":")[0]) \
+					or TTFeatures.is_keyloc_level(
+						str(_key_ids[i]).split(":")[0])):
 				hud.bump_keys()
 	if runtime.level_completed and not _win_saved:
 		_win_saved = true
@@ -596,7 +664,7 @@ func _physics_process(_delta: float) -> void:
 		# is 0.9s and the wipe only starts covering at 0.3s left,
 		# so the player sees ~0.6s of confetti before the transition.
 		if _confetti != null and builder != null and builder.door != null:
-			_confetti.spawn_burst(builder.door.centre)
+			_confetti.spawn_burst(builder.door.centre + Vector2(0, runtime.d28_pan_y))
 		if not levels.is_empty():
 			if _is_daily:
 				# Daily win: no tower progress at all — the daily
@@ -605,8 +673,8 @@ func _physics_process(_delta: float) -> void:
 				TTState.return_door = -1
 			elif _is_bonus:
 				TTProgress.complete_bonus_level(str(current_level.get("id", "")), level_index, levels.size())
-				# Bonus win returns to the BONUS door picker (45).
-				TTState.return_door = 45
+				# Bonus win returns to the BONUS door picker (34).
+				TTState.return_door = 34
 			elif _is_nightmare:
 				# Nightmare win: per-level nightmare progress only
 				# (separate file) — never complete_level or
@@ -632,7 +700,7 @@ func _physics_process(_delta: float) -> void:
 				# v1.0.5: return to this level's door picker (on the map),
 				# set BEFORE the win delay — never auto-advance to a level.
 				TTState.return_door = TTDoorMap.door_of(level_index)
-				# A normal win can be the 215th: unlock Nightmare.
+				# A normal win can be the 165th: unlock Nightmare.
 				TTNightmare.refresh_unlock()
 			# Lane U5 (M4): mid-run win — same chapter's next
 			# level auto-advances; the chapter's last level ends the
@@ -808,8 +876,8 @@ func _on_skip_pressed() -> void:
 		TTState.return_door = -1
 	elif _is_bonus:
 		TTProgress.unlock_bonus_level(level_index, levels.size())
-		# Bonus skip returns to the BONUS door picker (45).
-		TTState.return_door = 45
+		# Bonus skip returns to the BONUS door picker (34).
+		TTState.return_door = 34
 	else:
 		TTProgress.unlock_level(level_index, levels.size())
 		# v1.0.5: return to this level's door picker (on the map), set

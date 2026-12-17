@@ -12,19 +12,18 @@ structure):
   AND ``mode == "game"`` in the autopilot report.
 - NO whole-door drop rule: incomplete archetypes contribute only
   their passing slots.
-- Archetypes 1-43 ship first; if the total is below 215, top up from
-  spare archetype D44's passing slots in slot order, up to 215.
-- FAIL LOUDLY (exit non-zero) if the total is below 200.
+- Archetypes 1-33 ship (trimmed 16 Dec 2026: 33 doors / 165 levels;
+  doors 34-44 removed, no spare top-up).
+- FAIL LOUDLY (exit non-zero) if the total is below 165.
 - Shipped order = archetype-major, slot order, spares last. Shipped
-  IDs are reassigned L001.. sequentially. Palette = archetype-1
-  (D44 -> 43).
+  IDs are reassigned L001..L165 sequentially. Palette = archetype-1.
 - Asserts geometry identity: shipped geometry == candidate geometry
   except id/palette.
 - Writes a mapping report (candidate -> final ID, palette per
   archetype, picks + spares + counts, input/output shas).
 - Deterministic. Refuses to write on ANY inconsistency: report sha
   mismatch, unknown report IDs, candidates missing from the report,
-  duplicate candidate IDs, duplicate final IDs, fewer than 200
+  duplicate candidate IDs, duplicate final IDs, fewer than 165
   shippable levels, unparseable IDs, variation/ID mismatch, palette
   out of range, or a geometry-identity failure.
 
@@ -45,10 +44,11 @@ from pathlib import Path
 
 ID_RE = re.compile(r"^D(\d{2})S([1-5])V(\d+)$")
 SLOTS_PER_DOOR = 5
-SCHEMA_VERSION = 3
-SPARE_DOOR = 44
-TARGET_SHIPPED = 215
-MIN_SHIPPED = 200
+SCHEMA_VERSION = 5
+SPARE_DOOR = 0  # no spare archetype after the 33-door trim
+MAX_DOOR = 33
+TARGET_SHIPPED = 165
+MIN_SHIPPED = 165
 
 
 def fail(msg):
@@ -168,8 +168,8 @@ def main(argv=None):
 
     # --- Select first passing variant per (archetype, slot) ------------
     # v3 flat structure: incomplete archetypes contribute only their
-    # passing slots (no whole-door drop). D44 is the spare archetype:
-    # its passing slots top the shipment up to 215, in slot order.
+    # passing slots (no whole-door drop). Doors above MAX_DOOR (33)
+    # never ship after the trim; there is no spare top-up.
     grouped = {}      # (door, slot) -> [(variant, id)]
     for lid, (door, slot, variant) in parsed.items():
         grouped.setdefault((door, slot), []).append((variant, lid))
@@ -183,9 +183,9 @@ def main(argv=None):
                 return lid
         return None
 
-    selected = {}     # (door, slot) -> id  (archetypes 1..43 only)
+    selected = {}     # (door, slot) -> id  (archetypes 1..33 only)
     failed_slots = {}  # door -> [failed slots]
-    for door in sorted({d for (d, _slot) in grouped if d != SPARE_DOOR}):
+    for door in sorted({d for (d, _slot) in grouped if d <= MAX_DOOR}):
         for slot in range(1, SLOTS_PER_DOOR + 1):
             picked = first_passing(door, slot)
             if picked is None:
@@ -193,7 +193,7 @@ def main(argv=None):
             else:
                 selected[(door, slot)] = picked
 
-    spares = []       # [(slot, id)] from D44, slot order
+    spares = []       # no spare archetype after the trim
     for slot in range(1, SLOTS_PER_DOOR + 1):
         picked = first_passing(SPARE_DOOR, slot)
         if picked is not None:
@@ -300,7 +300,7 @@ def main(argv=None):
                   % ", ".join("D%02d slots %s" % (d, slots)
                               for d, slots in sorted(failed_slots.items())))
         if spare_picks:
-            print("  spares used (D44, slot order): %s"
+            print("  spares used (slot order): %s"
                   % ", ".join(lid for _slot, lid in spare_picks))
         print("  output: %s (sha256 %s)" % (out_path, out_sha))
         print("  mapping: %s" % mapping_path)

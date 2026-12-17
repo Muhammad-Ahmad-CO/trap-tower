@@ -9,11 +9,11 @@ extends RefCounted
 # Unlock rules (earned, never bought — there is no shop, no ads):
 #   EMBER  — complete 5 doors        FROST — complete 15 doors
 #   MINT   — collect 25 stars        GOLD  — collect 75 stars
-#   GHOST  — complete all 44 doors
-# Bonus door (the 45th, bonus-only) unlocks at 50 stars of 215:
+#   GHOST  — complete all 33 doors
+# Bonus door (the 34th, bonus-only) unlocks at 50 stars of 165:
 # early enough to reward real star-hunting (about a quarter of the
 # stars, reachable around door 10-12 for a hunter), late enough that
-# it is earned, not given — and it never gates the main 44 doors.
+# it is earned, not given — and it never gates the main 33 doors.
 
 const BONUS_DOOR_STARS := 50
 
@@ -29,7 +29,7 @@ const SKINS := [
 	{"id": "gold", "name": "GOLD", "body": "#FFD23F", "accent": "#B45309",
 		"shape": "stripe", "doors": 0, "stars": 75, "rule": "75 STARS"},
 	{"id": "ghost", "name": "GHOST", "body": "#F2F2F2", "accent": "#1A1A2E",
-		"shape": "cap", "doors": 44, "stars": 0, "rule": "ALL DOORS"},
+		"shape": "cap", "doors": 33, "stars": 0, "rule": "ALL DOORS"},
 ]
 
 

@@ -1,23 +1,25 @@
 extends Control
 
-# Title screen (Lane U5, M6 — 1 Player ONLY).
-# Original screen, own layout: dark trap-purple background, the Trap
-# Tower logo plaque centred (pixel-text TRAP TOWER fallback when the
-# logo PNG has not landed), "Made by Ahmed", and ONE entry card:
-# "1 Player". There is deliberately NO 2-player card — 2-player is
-# HELD for the user's explicit decision (GATE-AMENDMENT-1 / checklist
-# M6) and must not be built into v1.0.9.
-# Cold-start flow: preloader (loading.tscn) -> title -> map. The
-# map is the only exit: tapping 1 Player (or Enter/Space) opens
-# map.tscn. Level returns go to the map directly, never back here.
+# Opening screen (simple v2 design, user picked Opening + Icon B
+# 16 Dec 2026): flat orange field, plain bold purple TRAP TOWER
+# top-centre, one small scene (hero -> 3 purple spikes -> white
+# arch door on a ground line), one purple 1 PLAYER button, and a
+# plain purple text row of menu entries. Cold-start flow:
+# loading -> opening -> map. 1 PLAYER (or Enter/Space) enters the
+# map; each text-row entry enters the map and opens its existing
+# overlay there (TTState.pending_menu, consumed by map.gd) — no
+# dead buttons. Level returns go to the map directly, never here.
 
-const LOGO_PATH := "res://assets/logo.png"
 const MAP_SCENE := "res://scenes/map.tscn"
-# Const-legal constructor form (Color.html() is NOT a constant
-# expression in GDScript): #2B0A8A trap purple, #FFD23F gold.
-const BG_COLOR := Color(0.1686, 0.0392, 0.5412)
-const GOLD := Color(1.0, 0.8235, 0.2471)
-const DARK_INK := Color(0.10, 0.04, 0.35)
+const MENU := [
+	["DAILY", "daily"],
+	["NIGHTMARE", "nightmare"],
+	["SKINS", "skins"],
+	["TROPHIES", "trophies"],
+	["STATS", "stats"],
+	["SPEEDRUN", "speedrun"],
+	["SETTINGS", "settings"],
+]
 
 var _transitioned := false
 
@@ -25,66 +27,65 @@ var _transitioned := false
 func _ready() -> void:
 	var bg := ColorRect.new()
 	bg.name = "Background"
-	bg.color = BG_COLOR
+	bg.color = TTSimple.ORANGE
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 
-	# Logo plaque, centred (same 440x352 presentation as the
-	# preloader). Fallback: code-drawn pixel-text title, never a
-	# black flash or a crash when the PNG is absent.
-	if ResourceLoader.exists(LOGO_PATH):
-		var logo := TextureRect.new()
-		logo.name = "Logo"
-		logo.texture = load(LOGO_PATH)
-		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		logo.position = Vector2(420, 80)
-		logo.size = Vector2(440, 352)
-		add_child(logo)
-	else:
-		var title := TTPixelLabel.new()
-		title.name = "TextTitle"
-		title.text = "TRAP TOWER"
-		title.pixel_size = 9
-		title.color = GOLD
-		title.align = HORIZONTAL_ALIGNMENT_CENTER
-		title.width = 1280.0
-		title.position = Vector2(0, 220)
-		add_child(title)
+	var title := TTSimple.label("TRAP TOWER", 96, TTSimple.PURPLE)
+	title.name = "Title"
+	title.position = Vector2(0, 62)
+	title.pivot_offset = Vector2(640, 0)
+	title.scale = Vector2(1.15, 1.0)
+	add_child(title)
 
-	var credit := TTPixelLabel.new()
-	credit.name = "Credit"
-	credit.text = "Made by Ahmed"
-	credit.pixel_size = 4
-	credit.color = GOLD
-	credit.align = HORIZONTAL_ALIGNMENT_CENTER
-	credit.width = 1280.0
-	credit.position = Vector2(0, 452)
-	add_child(credit)
+	# One small scene: hero, 3 spikes, one door, one ground line.
+	var art := TTSimple.SceneArt.new()
+	art.name = "Scene"
+	add_child(art)
 
-	# The single entry card. Gold fill + dark ink (same pairing as
-	# the map's gold buttons), centred, big enough to tap.
-	var play := TTHUD.IconButton.new()
+	var play := TTSimple.PlainButton.new()
 	play.name = "PlayButton"
 	play.text = "1 PLAYER"
-	play.font_size = 34
-	play.fill = GOLD
-	play.icon_col = DARK_INK
+	play.font_size = 40
+	play.text_col = TTSimple.CREAM
+	play.fill = TTSimple.PURPLE
 	play.corner_radius = 14
-	play.position = Vector2(440, 520)
-	play.size = Vector2(400, 72)
+	play.position = Vector2(490, 527)
+	play.size = Vector2(300, 76)
 	play.pressed.connect(_on_play_pressed)
 	add_child(play)
 
-	var hint := TTPixelLabel.new()
-	hint.name = "Hint"
-	hint.text = "TAP 1 PLAYER TO PLAY"
-	hint.pixel_size = 3
-	hint.color = Color(1, 1, 1, 0.75)
-	hint.align = HORIZONTAL_ALIGNMENT_CENTER
-	hint.width = 1280.0
-	hint.position = Vector2(0, 612)
-	add_child(hint)
+	# Plain text row, centred as one row with even gaps. Each
+	# entry gets the same horizontal stretch as the title (the
+	# fallback font is narrower than the mockup's), so the row
+	# spans the mockup width (~1076px, inside the phone crop).
+	var gap := 49.0
+	var stretch := 1.10
+	var widths: Array = []
+	var total := gap * float(MENU.size() - 1)
+	for entry in MENU:
+		var w := TTSimple.text_width(str(entry[0]), 24) * stretch
+		widths.append(w)
+		total += w
+	var x := 640.0 - total * 0.5
+	for i in range(MENU.size()):
+		var b := TTSimple.PlainButton.new()
+		b.name = "Menu_" + str(MENU[i][1])
+		b.text = str(MENU[i][0])
+		b.font_size = 24
+		b.text_col = TTSimple.PURPLE
+		# Tappable box taller than the glyphs; text stays centred
+		# on the mockup row (glyph top ~660). The box keeps the
+		# unstretched width and scales about its centre, so the
+		# glyphs stretch without the hit boxes overlapping.
+		var bw := float(widths[i]) / stretch + 16.0
+		b.position = Vector2(x + float(widths[i]) * 0.5 - bw * 0.5, 648)
+		b.size = Vector2(bw, 48)
+		b.pivot_offset = Vector2(bw * 0.5, 24)
+		b.scale = Vector2(stretch, 1.0)
+		b.pressed.connect(_on_menu_pressed.bind(str(MENU[i][1])))
+		add_child(b)
+		x += float(widths[i]) + gap
 
 
 func _input(event: InputEvent) -> void:
@@ -97,7 +98,16 @@ func _input(event: InputEvent) -> void:
 
 
 func _on_play_pressed() -> void:
+	_go_to_map("")
+
+
+func _on_menu_pressed(menu: String) -> void:
+	_go_to_map(menu)
+
+
+func _go_to_map(menu: String) -> void:
 	if _transitioned:
 		return
 	_transitioned = true
+	TTState.pending_menu = menu
 	get_tree().change_scene_to_file(MAP_SCENE)
